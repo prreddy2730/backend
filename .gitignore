@@ -1,0 +1,33 @@
+target/
+.env
+.env.local
+.env.*.local
+*.env
+
+# Service accounts
+serviceAccountKey.json
+*serviceAccount*.json
+
+# Compiled class file
+*.class
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Logs
+*.log
+/logs
+
+# Local file-based H2 database (persistent local dev data — must not be committed)
+/data/
+*.mv.db
+*.trace.db
+
+# Locally uploaded material files (persist on disk alongside the local DB)
+/uploads/
+
+# Maven wrapper
+.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.properties
