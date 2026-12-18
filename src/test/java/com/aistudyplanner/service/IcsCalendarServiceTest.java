@@ -145,4 +145,31 @@ public class IcsCalendarServiceTest {
         assertTrue(ics.endsWith("END:VCALENDAR\r\n"));
         assertFalse(ics.contains("BEGIN:VEVENT"));
     }
+
+    @Test
+    @DisplayName("generateIcsForActiveTimetable(tz): emits requested timezone instead of hardcoded UTC and single-escaped newlines")
+    void testGenerateIcs_WithTimezone() {
+        Subject cs = Subject.builder().id(UUID.randomUUID()).subjectName("Algorithms").build();
+        TimetableSlot slot = TimetableSlot.builder()
+                .id(UUID.randomUUID())
+                .timetable(timetable)
+                .subject(cs)
+                .slotDate(LocalDate.of(2026, 12, 18))
+                .startTime(LocalTime.of(17, 0))
+                .endTime(LocalTime.of(18, 30))
+                .topic("Dynamic Programming")
+                .build();
+
+        when(timetableRepository.findByStudentIdAndIsActiveTrue(studentId)).thenReturn(Optional.of(timetable));
+        when(timetableSlotRepository.findAllByTimetableIdOrderBySlotDate(timetable.getId())).thenReturn(List.of(slot));
+        when(materialTopicReader.resolveTopicDetail(eq(studentId), eq(cs.getId()), eq("Dynamic Programming"), eq("Algorithms")))
+                .thenReturn(MaterialTopicReader.TopicDetail.builder().phase("LEARN").whatToStudy(List.of("Memoization")).build());
+
+        String ics = icsCalendarService.generateIcsForActiveTimetable(studentId, "Asia/Kolkata");
+
+        assertTrue(ics.contains("X-WR-TIMEZONE:Asia/Kolkata"));
+        assertTrue(ics.contains("DTSTART:20261218T170000"));
+        assertTrue(ics.contains("Subject: Algorithms\\nTopic: Dynamic Programming"));
+        assertFalse(ics.contains("\\\\n"));
+    }
 }

@@ -55,8 +55,10 @@ public class CalendarSyncController {
     @GetMapping(value = "/export.ics", produces = "text/calendar;charset=UTF-8")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Download combined study timetable + upcoming exams .ics file")
-    public ResponseEntity<String> exportCombinedIcs(@CurrentStudent Student student) {
-        String ics = icsCalendarService.generateIcsForActiveTimetableAndExams(student.getId());
+    public ResponseEntity<String> exportCombinedIcs(
+            @CurrentStudent Student student,
+            @RequestParam(required = false) String tz) {
+        String ics = icsCalendarService.generateIcsForActiveTimetableAndExams(student.getId(), tz);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"study-planner-live.ics\"")
                 .body(ics);
@@ -64,10 +66,13 @@ public class CalendarSyncController {
 
     @GetMapping(value = "/feed/{token}", produces = "text/calendar;charset=UTF-8")
     @Operation(summary = "Public token-scoped RFC 5545 calendar subscription feed for Google Calendar & Apple iCal")
-    public ResponseEntity<String> getLiveFeed(@PathVariable String token) {
-        String ics = calendarSyncService.generateFeedByToken(token);
+    public ResponseEntity<String> getLiveFeed(
+            @PathVariable String token,
+            @RequestParam(required = false) String tz) {
+        String ics = calendarSyncService.generateFeedByToken(token, tz);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-cache, max-age=300")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"study-planner-live.ics\"")
                 .body(ics);
     }
 
@@ -75,9 +80,12 @@ public class CalendarSyncController {
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Import/inspect Google Calendar .ics events for 2-way conflict & busy-block sync")
     public ResponseEntity<ApiResponse<List<Map<String, String>>>> importExternalIcs(
+            @CurrentStudent Student student,
             @RequestBody ImportIcsRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
-                calendarSyncService.parseExternalIcsEvents(request != null ? request.getIcsContent() : null),
+                calendarSyncService.parseExternalIcsEvents(
+                        student != null ? student.getId() : null,
+                        request != null ? request.getIcsContent() : null),
                 "External calendar events parsed"
         ));
     }
